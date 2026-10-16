@@ -1,3 +1,5 @@
+from math import inf
+
 class simplex:
     dim: int
     val: float
@@ -94,7 +96,7 @@ def boundary(F: Filtration):
         for v in s.vert:
             edge = s.vert.difference([v])
             i_edge = F[edge]
-            M[(i_edge,i)] = 1
+            M[(i,i_edge)] = 1
     return M
 
 ## 2
@@ -111,9 +113,29 @@ def reduction(M):
         if not M.is_zero_row(r):
             seen[c] = r
 
-    
+## 4
+def compute_barcodes(F: Filtration, R: matrix):
+    n = len(F)
+    killer = [None for r in range(n)]
+    for r in range(n):
+        idx_killed = R.last_index_row(r)
+        if idx_killed is not None:
+            killer[idx_killed] = r
+    barcodes = []
+    for i,s in enumerate(F):
+        idx_killer = killer[i]
+        dim = s.dim
+        val_start = s.val
+        val_end = F.faces[idx_killer].val if idx_killer is not None else inf
+        barcodes.append((dim, val_start, val_end))
 
+    return barcodes
 
+def output_barcodes(fn, F, R):
+    barcodes = compute_barcodes(F,R)
+    with open(fn, "w") as f:
+        for d, s, e in barcodes:
+            f.write(f"{d} {s} {e}\n")
 
 
         
