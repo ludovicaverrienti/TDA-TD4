@@ -9,32 +9,42 @@ class simplex:
         self.dim, self.val, self.vert = d, v, set(vert)
 
     def __repr__(self):
-        return f"S({self.dim}, {self.val})"
+        return f"S({self.dim}, {self.val}, {self.vert})"
+    def __add__(self, n):
+        return simplex(self.dim, self.val, set(v+n for v in self.vert))
 
 class Filtration:
     faces: list[simplex]
-    vtof: dict[frozenset[int], int]
 
     def __init__(self, faces=[]):
         self.faces = faces
-        self.compute_vtof()
 
     def compute_vtof(self):
-        self.vtof = {frozenset(s.vert):i for i,s in enumerate(self.faces)}
+        vtof = {frozenset(s.vert):i for i,s in enumerate(self.faces)}
+        return vtof
 
     def sort(self):
         n = len(self.faces)
-        self.faces.sort(key=lambda s: s.val)
-        self.compute_vtof()
+        self.faces.sort(key=lambda s: (s.val,s.dim))
 
     def __len__(self):
         return len(self.faces)
     # for f in self
     def __iter__(self):
         yield from self.faces
-    # self[v]
-    def __getitem__(self, v):
-        return self.vtof[frozenset(v)]
+    # Concatenate 2 filtrations (consider they have distinct vertices [0,self.nv_vert()-1])
+    def nb_vert(self):
+        return sum(1 for f in self.faces if f.dim == 0)
+    def relabel(self, n):
+        return Filtration(f+n for f in self.faces) 
+    def __add__(self, other):
+        if type(other) is int:
+            return self.relabel(other)
+        elif type(other) is Filtration:
+            res = other + self.nb_vert()
+            res.faces += self.faces
+            res.sort()
+            return res
 
 def read_filtration(fn):
     K = []
@@ -90,12 +100,14 @@ class matrix:
 def boundary(F: Filtration):
     n = len(F)
     M = matrix(n)
+    vtof = F.compute_vtof()
     for i,s in enumerate(F):
         if s.dim == 0:
             continue
+        vert = frozenset(s.vert)
         for v in s.vert:
-            edge = s.vert.difference([v])
-            i_edge = F[edge]
+            edge = vert.difference([v])
+            i_edge = vtof[edge]
             M[(i,i_edge)] = 1
     return M
 
@@ -117,19 +129,19 @@ def reduction(M):
 def compute_barcodes(F: Filtration, R: matrix):
     n = len(F)
     killer = [None for r in range(n)]
-    for r in range(n):
-        idx_killed = R.last_index_row(r)
-        if idx_killed is not None:
-            killer[idx_killed] = r
     barcodes = []
-    for i,s in enumerate(F):
-        idx_killer = killer[i]
-        dim = s.dim
-        val_start = s.val
-        val_end = F.faces[idx_killer].val if idx_killer is not None else inf
-        barcodes.append((dim, val_start, val_end))
-
-    return barcodes
+    for r in range(n-1,-1,-1):
+        s = F.faces[r]
+        idx_killed = R.last_index_row(r)
+        # New element in Ker
+        if idx_killed is None:
+            idx_killer = killer[r]
+            val_end = F.faces[idx_killer].val if idx_killer is not None else inf
+            barcodes.append((s.dim, s.val, val_end))
+        # New dimension in Im, killing the pivot
+        else:
+            killer[idx_killed] = r
+    return list(reversed(barcodes))
 
 def output_barcodes(fn, F, R):
     barcodes = compute_barcodes(F,R)
@@ -138,5 +150,7 @@ def output_barcodes(fn, F, R):
             f.write(f"{d} {s} {e}\n")
 
 
-        
-
+def barcode_pipeline(fn, F):
+    M = boundary(F)
+    reduction(M)
+    output_barcodes(fn, F, M)
