@@ -1,4 +1,5 @@
 from math import inf
+import os
 
 class simplex:
     dim: int
@@ -198,6 +199,8 @@ def compute_barcodes(F: Filtration, M: matrix, seen):
     return barcodes
 
 def output_barcodes(fn, F, M, seen):
+    #creates directory automatically
+    os.makedirs("output", exist_ok=True)
     barcodes = compute_barcodes(F,M,seen)
     with open("output/" + fn, "w") as f:
         for d, s, e in barcodes:
