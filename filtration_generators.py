@@ -31,7 +31,7 @@ class Builder:
             return self.to_filtration() + other
         elif type(other) is Builder:
            return Builder(self.faces.union(other.faces)) 
-        elif type(other) is frozenset[int] | set[int]:
+        elif isinstance(other, (set, frozenset)):
            return Builder(self.faces.union([other]))
         elif isinstance(other, Iterable): 
            return Builder(self.faces.union(map(frozenset,other))) 
