@@ -3,6 +3,8 @@ from collections.abc import Iterable
 from typing import Any
 
 def output_filtration(fn, F):
+    #it creates the directory in the pc of someone who runs the program
+    os.makedirs("output", exist_ok=True)
     with open("filtrations/" + fn, "w") as f:
         for s in F:
             f.write(f"{s.val} {s.dim} {' '.join(map(str,s.vert))}\n")
