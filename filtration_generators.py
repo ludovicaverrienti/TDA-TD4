@@ -7,7 +7,8 @@ def output_filtration(fn, F):
         for s in F:
             f.write(f"{s.val} {s.dim} {" ".join(map(str,s.vert))}\n")
 
-# Allows to build simplicial complexes (by adding sets of verticies) and to turn them in filtrations
+# Allows to build simplicial complexes (by adding sets of verticies)
+# and to turn them in filtrations
 class Builder:
     faces: set[frozenset[int]]
 
@@ -104,6 +105,8 @@ def gen_torus():
 def gen_dball(d):
     return rsimplex(d).to_filtration()
 
+def gen_dsphere(d):
+    return bound_rsimplex(d+1).to_filtration()
 def gen_klein():
     Klein = polygon(7)
     # loop the polygon to a tube with only one transversal segment 3-4
@@ -114,19 +117,40 @@ def gen_klein():
     Klein += triangle(3,5,6) + triangle(1,6,4) + triangle(2,4,5)
     Klein += triangle(4,1,2) + triangle(5,2,3) + triangle(6,3,1)
     return Klein.to_filtration()
-
+def gen_projplane():
+    #this is the triangulation of the projective plane with 6 vertices
+    #I start by inserting the polygon with base of pentagon 1-5 and the center 0
+    Projective_plane = polygon(5)
+    #now vertices 1-5 on the penthagon
+    for i in range(1,6):
+        #creating the triangles: one vertex, the one next to him and the opposite (so after 3)
+        Projective_plane += triangle(i, (i%5)+1, (i+2)%5+1)
+    return Projective_plane.to_filtration()
+def gen_projplane2():
+    #proj plane with 8 vertices
+    #list of the 14 triangles that are in the triangulation. (labels as in drawing)
+    Triangles = [(1,3,5), (1,3,7), (1,4,5),(1,4,7),(2,3,6),(2,3,8),(2,4,6),
+                 (2,4,8),(3,5,6),(3,7,8),(4,5,8),(4,6,7),(5,6,7),(5,7,8)]
+    Projective = triangle(*Triangles[0])
+    for t in Triangles[1:]:
+        Projective+=triangle(*t)
+    return Projective.to_filtration()
 ## 5
 def generate_filtrations():
     output_filtration("moebius", gen_moebius())
     output_filtration("torus", gen_torus())
+    output_filtration("torus", gen_torus())
     for d in range(11):
         output_filtration(f"{d}-ball", gen_dball(d))
+        output_filtration(f"{d}-sphere", gen_dsphere(d))
     output_filtration("klein", gen_klein())
+    output_filtration("Projective Plane", gen_projplane())
 
-shapes = ["moebius", "torus", "klein"] + [f"{d}-ball" for d in range(11)]
+shapes = ["moebius", "torus", "klein","Projective Plane"] + [f"{d}-ball" for d in range(11)]+[f"{d}-Sphere" for d in range(11)]
 
 def generate_barcodes():
     for s in shapes:
         F = read_filtration("filtrations/" + s)
         barcode_pipeline("bc_"+s, F)
+    
     
