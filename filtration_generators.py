@@ -1,6 +1,7 @@
 from Code_Tda import *
 from collections.abc import Iterable
 from typing import Any
+import os
 
 def output_filtration(fn, F):
     #it creates the directory in the pc of someone who runs the program
