@@ -5,7 +5,7 @@ from typing import Any
 def output_filtration(fn, F):
     with open("filtrations/" + fn, "w") as f:
         for s in F:
-            f.write(f"{s.val} {s.dim} {" ".join(map(str,s.vert))}\n")
+            f.write(f"{s.val} {s.dim} {' '.join(map(str,s.vert))}\n")
 
 # Allows to build simplicial complexes (by adding sets of verticies)
 # and to turn them in filtrations
