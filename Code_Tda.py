@@ -36,7 +36,7 @@ class Filtration:
     def nb_vert(self):
         return sum(1 for f in self.faces if f.dim == 0)
     def relabel(self, n):
-        return Filtration([f+n for f in self.faces]) 
+        return Filtration(f+n for f in self.faces) 
     def __add__(self, other):
         if type(other) is int:
             return self.relabel(other)
@@ -63,18 +63,46 @@ def read_filtration(fn):
 
 
 ## 1
-# Can be replaced with sparse matrix implementation
-class matrix:
-    #vals: list[list]
+class matrix_list:
+    vals: list[list]
+    shape: tuple[int,int]
+
+    def __init__(self, n, m=None):
+        if m is None: m=n
+        self.shape = n,m
+        self.vals = [[0 for _ in range(m)] for _ in range(n)]
+
+    def last_index_row(self,r):
+        n = self.shape[1]
+        for i in range(n-1,-1,-1):
+            if self.vals[r][i] != 0:
+                return i
+        return None
+    def is_zero_row(self,r):
+        return all(self.vals[r][i] == 0 for i in range(self.shape[1]))
+    def add_row(self,r,r2):
+        for i in range(self.shape[1]):
+            a = self.vals[r][i] 
+            b = self.vals[r2][i]
+            self.vals[r][i] = (a+b)%2
+
+    # self[i,j] = value
+    def __setitem__(self, key, value):
+        i,j = key
+        self.vals[i][j] = value
+    # self[i,j]
+    def __getitem__(self, key):
+        i,j = key
+        return self.vals[key]
+
+class matrix_sparse:
+    rows: list[list]
     shape: tuple[int,int]
     
 
     def __init__(self, n, m=None):
         if m is None: m=n
         self.shape = n,m
-        #self.vals = [[0 for _ in range(m)] for _ in range(n)]
-        #array in which each position represents the row and 
-        #inside has the ordered indexes of column non zero
         self.rows = [[] for _ in range(n)]
 
     def last_index_row(self,r):
@@ -111,6 +139,19 @@ class matrix:
         aus.extend(x[i:])
         aus.extend(y[j:])
         self.rows[r] = aus
+    
+    def init_row(self,r,cols):
+        self.rows[r] = sorted(cols)
+
+    def __setitem__(self, key, value):
+        r,c = key
+        i = 0
+        l = len(self.rows[r])
+        while i < l and self.rows[r][i] < c:
+            i += 1
+        self.rows[r].insert(i, c)
+
+matrix = matrix_sparse
 
 def boundary(F: Filtration):
     n = len(F)
@@ -123,20 +164,18 @@ def boundary(F: Filtration):
         #create an empty list for a row of my
         #sparse matrix, the idea is that i put inside the 
         #new r-row the index corresponding the edge of the r-simplex
-        nr = []
+        cols = []
         for v in s.vert:
             edge = vert.difference([v])
             i_edge = vtof[edge]
-            nr.append(i_edge)
-        nr.sort()
-        M.rows[i]=nr
+            cols.append(i_edge)
+        M.init_row(i, cols)
     return M
 
 ## 2
 def reduction(M):
     n = M.shape[0]
     seen = [-1 for _ in range(n)]
-    low = [None] * n
     for r in range(n):
         c = M.last_index_row(r)
         while c is not None and seen[c] != -1:
@@ -145,27 +184,27 @@ def reduction(M):
             c = M.last_index_row(r)
         if c is not None:
             seen[c] = r
-        low[r] = c
-    return low, seen
+    return seen
 
 
-def compute_barcodes(F: Filtration, low, seen):
+## 4
+def compute_barcodes(F: Filtration, M: matrix, seen):
     barcodes = []
     for r, s in enumerate(F):
-        if low[r] is not None:
+        if M.last_index_row(r) is not None:
             continue
         end = F.faces[seen[r]].val if seen[r] != -1 else inf
         barcodes.append((s.dim, s.val, end))
     return barcodes
 
-
-def output_barcodes(fn, F, low, seen):
-    with open(fn, "w") as f:
-        for d, b, e in compute_barcodes(F, low, seen):
-            f.write(f"{d} {b} {e}\n")
+def output_barcodes(fn, F, M, seen):
+    barcodes = compute_barcodes(F,M,seen)
+    with open("output/" + fn, "w") as f:
+        for d, s, e in barcodes:
+            f.write(f"{d} {s} {e}\n")
 
 
 def barcode_pipeline(fn, F):
     M = boundary(F)
-    low, seen = reduction(M)
-    output_barcodes(fn, F, low, seen)
+    seen = reduction(M)
+    output_barcodes(fn, F, M, seen)
