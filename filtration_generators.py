@@ -105,6 +105,25 @@ def gen_torus():
     Torus += triangle(2,4,6)
     return Torus.to_filtration()
 
+def gen_segments(o, ends):
+    return [{o, e} for e in ends]
+
+def gen_torus_9v():
+    # Triangulation of the torus as seen in TD2
+    T = [{i} for i in range(9)]
+    T += [{0, i+1} for i in range(8)]
+    T += gen_segments(1, [2, 5, 7, 8])
+    T += gen_segments(2, [5, 6, 7])
+    T += gen_segments(3, [4, 5, 6, 7])
+    T += gen_segments(4, [5, 7, 8])
+    T += gen_segments(5, [6, 8])
+    T += gen_segments(6, [7, 8])
+    T += gen_segments(7, [8])
+    T += [{0,1,5}, {0, 3, 5}, {1, 2, 5}, {2, 5, 6}, {0, 2, 6}, {0,3,6}, {3,4,5}, {4, 5, 8}, {5, 6, 8}, {6, 7, 8}, {3, 6, 7}, {3, 4, 7}, {0, 4, 8}, {0, 1, 8}, {1, 7, 8}, {1, 2, 7}, {0, 2, 7}, {0,4,7}]
+    b = Builder(T)
+    return b.to_filtration()
+
+
 def gen_dball(d):
     return rsimplex(d).to_filtration()
 
@@ -142,7 +161,7 @@ def gen_projplane2():
 def generate_filtrations():
     output_filtration("moebius", gen_moebius())
     output_filtration("torus", gen_torus())
-    output_filtration("torus", gen_torus())
+    output_filtration("torus_9v", gen_torus_9v())
     for d in range(11):
         output_filtration(f"{d}-ball", gen_dball(d))
         output_filtration(f"{d}-sphere", gen_dsphere(d))
@@ -155,5 +174,4 @@ def generate_barcodes():
     for s in shapes:
         F = read_filtration("filtrations/" + s)
         barcode_pipeline("bc_"+s, F)
-    
-    
+
