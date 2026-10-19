@@ -72,14 +72,16 @@ def read_filtration(fn):
 ## Question 1 :
 class matrix_list:
     vals: list[list]
-    shape: tuple[int,int]
+    shape: tuple[int,int] # Size of the matrix
 
     def __init__(self, n, m=None):
+        """Creates a matrix of size n*m filled with zeroes"""
         if m is None: m=n
         self.shape = n,m
         self.vals = [[0 for _ in range(m)] for _ in range(n)]
 
     def last_index_row(self,r):
+        """Searches the index of the last column in the raw r with a non-zero value"""
         n = self.shape[1]
         for i in range(n-1,-1,-1):
             if self.vals[r][i] != 0:
@@ -88,17 +90,20 @@ class matrix_list:
     def is_zero_row(self,r):
         return all(self.vals[r][i] == 0 for i in range(self.shape[1]))
     def add_row(self,r,r2):
+        """Addition modulo 2 of two rows given by their indices"""
         for i in range(self.shape[1]):
             a = self.vals[r][i] 
             b = self.vals[r2][i]
             self.vals[r][i] = (a+b)%2
 
-    # self[i,j] = value
+
     def __setitem__(self, key, value):
+        """Allows the usage of " self[i,j] = value " to modify the value of 1 case of the matrix"""
         i,j = key
         self.vals[i][j] = value
-    # self[i,j]
+
     def __getitem__(self, key):
+        """Allows the usage of " self[i,j]" to get the value of a case"""
         i,j = key
         return self.vals[key]
 
@@ -108,19 +113,26 @@ class matrix_sparse:
     
 
     def __init__(self, n, m=None):
+        """Creates an array of n rows, with no values inside it at start.
+        The values c inside a row correspond to the columns where m[r][c] ≠ 0.
+        The column array is ordered """
         if m is None: m=n
         self.shape = n,m
         self.rows = [[] for _ in range(n)]
 
     def last_index_row(self,r):
-        #if the row is empty None, 
-        #else last element, since it is already ordered
+        """if the row is empty None,
+        else last element, since it is already ordered"""
         if len(self.rows[r]) == 0:
             return None
         else: 
             return self.rows[r][-1]
     
     def add_row(self,r,r2):
+        """We create a new sparse row aus.
+        If a column index is in r2 and r then it disappears in aus because of modulo 2,
+        whereas if an index was just in one of them it appears in the sum.
+        At the end, I insert also the elements not visited since r2 and r can have different lengths"""
         i=0
         j=0   
         x = self.rows[r] 
@@ -128,11 +140,7 @@ class matrix_sparse:
         a = len(x)
         b = len(y)
         aus =[]
-        #new sparse row, if an index is in r2 and r then
-        #that index disappear in the new one (im module 2)
-        #whereas if an index was just in one of them it appears
-        #in the sum. Then i insert also the elements i did not visit
-        #beacuse r2 and r can have different lengths
+
         while i<a and  j<b:
             if x[i]<y[j]:
                 aus.append(x[i])
@@ -161,13 +169,17 @@ class matrix_sparse:
 matrix = matrix_sparse
 
 def boundary(F: Filtration):
+    """Creates the boundary matrix of a filtration F"""
     n = len(F)
     M = matrix(n)
     vtof = F.compute_vtof()
-    for i,s in enumerate(F):
+    for i,s in enumerate(F): # For each simplex that is not a vertex (dim ≠ 0)
         if s.dim == 0:
             continue
         vert = frozenset(s.vert)
+        # Fills the matrix M by linking each simplex s (on a row r) with its faces by adding the corresponding columns
+        # This is made by searching the index of the v-th face of s, given by vtof[edge], then adding this index to the row of s
+
         #create an empty list for a row of my
         #sparse matrix, the idea is that i put inside the 
         #new r-row the index corresponding the edge of the r-simplex
@@ -181,6 +193,11 @@ def boundary(F: Filtration):
 
 ## 2
 def reduction(M):
+    """Reduces a matrix M using the algorithm seen in class.
+    seen records the height of all already found pivots, and at which row it corresponds.
+    For each row r, if line is not empty, and another pivot of the same size exists, we add the 2 columns, and reiterates until r is empty, or creates a new pivot.
+    seen contains the number of pivots once every line is reduced.
+    """
     n = M.shape[0]
     seen = [-1 for _ in range(n)]
     for r in range(n):
@@ -196,6 +213,10 @@ def reduction(M):
 
 ## 4
 def compute_barcodes(F: Filtration, M: matrix, seen):
+    """Creates a list of barcodes of the Filtration F using matrix M.
+    Creates a new barcode when s becomes a face of another simplex S (given by seen[r]).
+    Each barcode records the dimension of s, its starting time (s.val) and its ending time (given by the value of S).
+    """
     barcodes = []
     for r, s in enumerate(F):
         if M.last_index_row(r) is not None:
@@ -205,6 +226,7 @@ def compute_barcodes(F: Filtration, M: matrix, seen):
     return barcodes
 
 def output_barcodes(fn, F, M, seen):
+    """Write the barcodes computed inside a file named fn,  located in a directory output automatically created if not existing."""
     #creates directory automatically
     os.makedirs("output", exist_ok=True)
     barcodes = compute_barcodes(F,M,seen)
@@ -214,6 +236,7 @@ def output_barcodes(fn, F, M, seen):
 
 
 def barcode_pipeline(fn, F):
+    """Wrapping of output_barcodes(...), eliminating the calculable parameters (M, seen)"""
     M = boundary(F)
     seen = reduction(M)
     output_barcodes(fn, F, M, seen)
