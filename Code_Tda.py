@@ -21,11 +21,12 @@ class Filtration:
         self.faces = faces
 
     def compute_vtof(self):
+        """Returns a dictionary linking the set of vertices of each face with its index, so we’ll know where each face is located"""
         vtof = {frozenset(s.vert):i for i,s in enumerate(self.faces)}
         return vtof
 
     def sort(self):
-        n = len(self.faces)
+        """Sorts faces of the filtration by time of appearing, then by dimension of the faces"""
         self.faces.sort(key=lambda s: (s.val,s.dim))
 
     def __len__(self):
@@ -33,37 +34,42 @@ class Filtration:
     # for f in self
     def __iter__(self):
         yield from self.faces
-    # Concatenate 2 filtrations (consider they have distinct vertices [0,self.nv_vert()-1])
+
     def nb_vert(self):
         return sum(1 for f in self.faces if f.dim == 0)
     def relabel(self, n):
-        return Filtration(f+n for f in self.faces) 
+        return Filtration(f+n for f in self.faces)
+
     def __add__(self, other):
+        """Concatenate 2 filtrations (consider they have distinct vertices [0,self.nv_vert()-1])"""
         if type(other) is int:
+            # We want to shift our ids of "other" positions
             return self.relabel(other)
         elif type(other) is Filtration:
-            res = other + self.nb_vert()
-            res.faces += self.faces
+            # We want to concatenate 2 filtrations
+            res = other + self.nb_vert() # Shifting ids of the 2nd filtration to avoid overlapping of vertices ids
+            res.faces += self.faces # Adding the 1st filtration
             res.sort()
             return res
 
 def read_filtration(fn):
+    """Read a filtration from a file and returns the associated Filtration object"""
     K = []
     with open(fn) as f:
         for l in f.readlines():
             els = l.split()
             val = float(els[0])
             d = int(els[1])
-            vert = map(int, els[2:])
+            vert = map(int, els[2:]) # Transform each string into its integer value
             s = simplex(d,val,vert)
-            if d != -1:
+            if d != -1: # -1 is the default value, adds s to K only if there is no problem with it (d ≠ -1)
                 K.append(s)
     F = Filtration(K)
     F.sort()
     return F
 
 
-## 1
+## Question 1 :
 class matrix_list:
     vals: list[list]
     shape: tuple[int,int]
