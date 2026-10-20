@@ -47,7 +47,7 @@ class Builder:
     def save(self, fn):
         output_filtration(fn, self.to_filtration())
 
-def rsimplex(r, dval=0):
+def rsimplex(r):
     v = r
     if r == 0:
         return Builder([{v}])
