@@ -143,7 +143,7 @@ def gen_projplane():
     #this is the triangulation of the projective plane with 6 vertices
     #I start by inserting the polygon with base of pentagon 1-5 and the center 0
     Projective_plane = polygon(5)
-    #now vertices 1-5 on the penthagon
+    #now vertices 1-5 on the pentagon
     for i in range(1,6):
         #creating the triangles: one vertex, the one next to him and the opposite (so after 3)
         Projective_plane += triangle(i, (i%5)+1, (i+2)%5+1)
